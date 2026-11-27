@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#71d5df">
+  <title>Roblox RichText Designer</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #71d5df;
+      --surface: #cdecef;
+      --surface-soft: #bce5e9;
+      --surface-inset: #e7f6f7;
+      --border: #8bcbd1;
+      --border-strong: #57b2bd;
+      --text: #183d43;
+      --muted: #315d64;
+      --muted-soft: #557a80;
+      --accent: #00bcd4;
+      --accent-dark: #086c77;
+      --accent-soft: #a9e1e6;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--page);
+      color: var(--text);
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background: linear-gradient(to top, #7bd5c5 0%, #6bd0df 48%, #ddf8fa 100%);
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { color: inherit; }
+
+    .shell { width: min(933px, calc(100% - 40px)); margin: 0 auto; padding: 46px 0 64px; zoom: 1.2; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .page-title { margin: 0; color: var(--text); font-size: clamp(14px, 1.8vw, 20px); font-weight: 750; line-height: 1.2; letter-spacing: -.02em; }
+    .instructions-button {
+      padding: 8px 11px; border: 1px solid var(--border-strong); border-radius: 8px;
+      color: var(--accent-dark); background: linear-gradient(to top, #83d9cf 0%, #ffffff 100%); font-size: 12px; font-weight: 650; cursor: pointer;
+    }
+    .instructions-button:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; margin-top: 0; align-items: start; }
+    .panel {
+      min-width: 0; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--surface); box-shadow: 0 8px 26px rgba(31, 60, 65, .06);
+    }
+    .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 19px 21px 14px; }
+    .panel-title { font-size: 13px; font-weight: 700; }
+    .panel-note { color: var(--muted-soft); font-size: 11px; }
+    .editor-panel { overflow: hidden; }
+    .preview {
+      display: flex; min-height: 150px; align-items: center; justify-content: center;
+      margin: 0 17px; padding: 24px; border: 1px solid var(--border); border-radius: 9px;
+      background: var(--surface-soft);
+      overflow-wrap: anywhere; text-align: center;
+    }
+    .preview-text { color: #dedee8; font-size: 30px; line-height: 1.5; white-space: pre-wrap; }
+    .preview-text > span { paint-order: stroke fill; -webkit-text-fill-color: currentColor; -webkit-text-stroke-linejoin: round; }
+    .preview-empty { color: var(--muted-soft); font-size: 13px; }
+    .section-label { display: block; margin: 21px 20px 9px; color: var(--muted); font-size: 11px; font-weight: 700; }
+    textarea {
+      display: block; width: calc(100% - 40px); min-height: 74px; margin: 0 20px;
+      resize: vertical; border: 1px solid var(--border); border-radius: 8px; outline: none;
+      padding: 12px 13px; background: var(--surface-inset); color: var(--text); font-size: 13px; line-height: 1.5;
+    }
+    textarea:focus, select:focus, input:focus { border-color: var(--accent); outline: 2px solid rgba(8, 184, 201, .24); }
+    button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .hint { margin: 7px 20px 0; color: var(--muted-soft); font-size: 11px; }
+    .character-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 21px; padding: 15px 20px 10px; border-top: 1px solid var(--border); }
+    .character-header .section-label { display: inline; margin: 0; }
+    .selection-actions { display: flex; align-items: center; gap: 7px; }
+    .count { color: var(--muted-soft); font-size: 10px; white-space: nowrap; }
+    .selection-button {
+      padding: 5px 7px; border: 1px solid var(--border); border-radius: 6px; color: var(--accent-dark);
+      background: var(--surface-soft); font-size: 10px; cursor: pointer;
+    }
+    .selection-button:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .selection-button:disabled { opacity: .45; cursor: default; }
+    .character-grid { display: flex; min-height: 76px; flex-wrap: wrap; align-content: flex-start; gap: 7px; padding: 4px 20px 20px; }
+    .char-button {
+      min-width: 34px; height: 38px; padding: 0 9px; border: 1px solid var(--border); border-radius: 7px;
+      color: var(--text); background: var(--surface-inset); font-size: 16px; cursor: pointer; transition: border-color .15s, background .15s;
+    }
+    .char-button:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .char-button.selected {
+      border-color: var(--accent); color: var(--accent-dark);
+      background: linear-gradient(to top, #78d2c5 0%, #54c7d8 56%, #dff5f6 100%);
+      box-shadow: 0 0 0 1px rgba(0, 153, 171, .18);
+    }
+    .char-button.space { color: var(--muted-soft); }
+    .char-button:disabled { color: var(--muted-soft); cursor: default; }
+    .controls {
+      max-height: 65vh; overflow-y: auto; padding: 0 18px 18px;
+    }
+    .controls .panel-heading {
+      position: sticky; top: 0; z-index: 2; padding: 19px 2px 15px; background: var(--surface);
+    }
+    .selected-indicator {
+      overflow: hidden; max-width: 100px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px;
+      color: var(--accent-dark); background: var(--accent-soft); font-family: ui-monospace, monospace; font-size: 11px; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .control-label { display: block; margin: 15px 0 7px; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .font-picker { position: relative; }
+    .font-trigger {
+      display: flex; width: 100%; height: 42px; align-items: center; gap: 10px; padding: 0 11px;
+      border: 1px solid var(--border); border-radius: 7px; color: var(--text); background: var(--surface-inset);
+      text-align: left; cursor: pointer;
+    }
+    .font-trigger:hover, .font-trigger[aria-expanded="true"] { border-color: var(--accent); }
+    .font-trigger:disabled { opacity: .5; cursor: not-allowed; }
+    .font-trigger-name { flex: 1; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    .font-trigger-sample { color: var(--accent-dark); font-size: 15px; }
+    .font-chevron { color: var(--muted-soft); font-size: 11px; }
+    .font-menu {
+      position: absolute; z-index: 20; top: calc(100% + 7px); left: 0; width: 100%; padding: 9px;
+      border: 1px solid var(--border); border-radius: 9px; background: var(--surface); box-shadow: 0 12px 28px rgba(31, 60, 65, .14);
+    }
+    .font-menu[hidden] { display: none; }
+    .font-search {
+      width: 100%; height: 37px; margin: 0 0 8px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); background: var(--surface-inset); font-size: 12px;
+    }
+    .font-list { max-height: 270px; overflow-y: auto; overscroll-behavior: contain; }
+    .font-group-label {
+      position: sticky; top: 0; z-index: 1; padding: 8px 8px 5px; background: var(--surface);
+      color: var(--muted-soft); font-size: 9px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase;
+    }
+    .font-option {
+      display: flex; width: 100%; min-height: 39px; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 8px; border: 0; border-radius: 5px; color: var(--text); background: transparent;
+      text-align: left; cursor: pointer;
+    }
+    .font-option:hover, .font-option:focus-visible { background: var(--surface-soft); }
+    .font-option:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .font-option[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-dark); }
+    .font-option-name { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    .font-option-sample { flex: none; color: var(--muted); font-size: 14px; }
+    .font-no-results { padding: 18px 8px; color: var(--muted); font-size: 12px; text-align: center; }
+    .font-picker-note { margin: 8px 2px 0; color: var(--muted-soft); font-size: 9px; line-height: 1.4; }
+    .settings-group {
+      margin-top: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft);
+    }
+    .settings-group > summary {
+      display: flex; min-height: 39px; align-items: center; justify-content: space-between; padding: 0 11px;
+      color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer; list-style: none;
+    }
+    .settings-group > summary::-webkit-details-marker { display: none; }
+    .settings-group > summary::after { content: "+"; color: var(--muted-soft); font-size: 15px; font-weight: 400; }
+    .settings-group[open] > summary::after { content: "−"; }
+    .settings-body { padding: 0 11px 12px; }
+    .settings-body .control-label { margin-top: 12px; }
+    .two-column { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .field-input, .field-select {
+      width: 100%; height: 36px; padding: 0 9px; border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); background: var(--surface-inset); font-size: 11px;
+    }
+    .range-setting { margin-top: 12px; }
+    .range-heading { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 10px; }
+    .range-heading output { color: var(--accent-dark); font-family: ui-monospace, monospace; }
+    input[type="range"] { width: 100%; margin: 7px 0 0; accent-color: var(--accent); }
+    .mark-controls.disabled { opacity: .48; }
+    .mark-controls.disabled input { pointer-events: none; }
+    #markColor {
+      display: block; width: 42px; height: 36px; margin-top: 6px; padding: 4px;
+      border: 1px solid var(--border); border-radius: 7px; background: var(--surface-inset); cursor: pointer;
+    }
+    .color-wheel-wrap { display: flex; justify-content: center; padding: 8px 0 2px; }
+    .color-wheel {
+      position: relative; width: min(164px, 100%); aspect-ratio: 1; border-radius: 50%;
+      cursor: crosshair; touch-action: none; user-select: none;
+    }
+    .color-wheel:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .color-wheel[aria-disabled="true"] { opacity: .5; cursor: not-allowed; pointer-events: none; }
+    .color-wheel-spectrum {
+      position: absolute; inset: 0; border: 1px solid var(--border-strong); border-radius: inherit;
+      background:
+        radial-gradient(circle, #fff 0%, rgba(255, 255, 255, 0) 100%),
+        conic-gradient(from 0deg, #ff0000 0deg, #ffff00 60deg, #00ff00 120deg, #00ffff 180deg, #0000ff 240deg, #ff00ff 300deg, #ff0000 360deg);
+      filter: brightness(var(--wheel-brightness, 1));
+    }
+    .color-wheel-marker {
+      position: absolute; z-index: 1; top: 50%; left: 50%; width: 18px; height: 18px;
+      border: 2px solid #fff; border-radius: 50%; outline: 1px solid rgba(24, 61, 67, .8);
+      background: #A995FF; box-shadow: 0 1px 5px rgba(24, 61, 67, .35);
+      pointer-events: none; transform: translate(-50%, -50%);
+    }
+    .color-wheel-brightness { margin-top: 10px; }
+    .recent-colors { margin-top: 10px; }
+    .swatches { display: flex; min-height: 27px; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .swatch {
+      width: 24px; height: 24px; padding: 0; border: 2px solid var(--border-strong); border-radius: 50%; cursor: pointer;
+    }
+    .swatch:hover { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .swatch:disabled { opacity: .5; cursor: not-allowed; }
+    .effects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+    .effect-toggle {
+      display: flex; min-height: 36px; align-items: center; gap: 8px; padding: 0 9px;
+      border: 1px solid var(--border); border-radius: 7px; color: var(--text); background: var(--surface-inset); font-size: 11px;
+    }
+    .effect-toggle input { margin: 0; accent-color: var(--accent); }
+    .stroke-controls { margin-top: 12px; }
+    .stroke-controls.disabled { opacity: .48; }
+    .stroke-controls.disabled input { pointer-events: none; }
+    .stroke-row { display: flex; align-items: center; gap: 9px; }
+    .stroke-row input[type="color"] {
+      width: 42px; height: 36px; padding: 4px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-inset); cursor: pointer;
+    }
+    .stroke-thickness {
+      width: 76px; height: 36px; padding: 0 8px; border: 1px solid var(--border); border-radius: 7px;
+      color: var(--text); background: var(--surface-inset); font-family: ui-monospace, monospace; font-size: 12px;
+    }
+    .stroke-hint { color: var(--muted-soft); font-size: 10px; }
+    .apply-all {
+      width: 100%; margin-top: 22px; padding: 9px 10px; border: 1px solid var(--border-strong); border-radius: 7px;
+      color: var(--accent-dark); background: var(--surface); font-size: 11px; cursor: pointer;
+    }
+    .apply-all:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .code-panel { margin-top: 18px; padding-bottom: 18px; }
+    .code-panel .panel-heading { padding-bottom: 11px; }
+    .code-actions { display: flex; gap: 8px; }
+    .small-button {
+      padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface);
+      color: var(--text); font-size: 11px; cursor: pointer;
+    }
+    .small-button:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .code-output {
+      display: block; width: calc(100% - 36px); min-height: 125px; margin: 0 18px; padding: 13px;
+      resize: vertical; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-inset); color: var(--accent-dark);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; line-height: 1.6;
+      overflow-wrap: anywhere; white-space: pre-wrap;
+    }
+    .toast { position: fixed; right: 24px; bottom: 24px; padding: 11px 15px; border: 1px solid var(--accent); border-radius: 7px; background: var(--accent-soft); color: var(--accent-dark); font-size: 12px; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+    footer { margin-top: 28px; color: var(--muted); font-size: 11px; text-align: center; }
+    .instructions-dialog {
+      width: min(600px, calc(100% - 32px)); max-height: min(80vh, 720px); overflow: auto;
+      padding: 24px; border: 1px solid var(--border-strong); border-radius: 12px;
+      color: var(--text); background: var(--surface); box-shadow: 0 18px 54px rgba(31, 60, 65, .2);
+    }
+    .instructions-dialog::backdrop { background: rgba(30, 60, 64, .28); backdrop-filter: blur(2px); }
+    .instructions-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .instructions-heading h2 { margin: 0; font-size: 21px; letter-spacing: -.03em; }
+    .instructions-intro { margin: 8px 0 20px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .instructions-close {
+      flex: none; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 7px;
+      color: var(--text); background: var(--surface-soft); font-size: 19px; cursor: pointer;
+    }
+    .instructions-close:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .instructions-section { margin-top: 17px; }
+    .instructions-section h3 { margin: 0 0 7px; color: var(--accent-dark); font-size: 14px; }
+    .instructions-section p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .instructions-keys { display: grid; grid-template-columns: minmax(150px, auto) 1fr; gap: 8px 14px; margin: 10px 0 0; }
+    .instructions-keys dt { color: var(--text); font-size: 12px; font-weight: 650; }
+    .instructions-keys dd { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    kbd {
+      padding: 2px 6px; border: 1px solid var(--border-strong); border-radius: 4px;
+      color: var(--accent-dark); background: var(--surface-soft); font: inherit;
+    }
+
+    @media (max-width: 760px) {
+      .shell { width: min(467px, calc(100% - 28px)); padding-top: 28px; }
+      .topbar { margin-bottom: 14px; }
+      .workspace { grid-template-columns: 1fr; }
+      .controls { grid-row: 2; max-height: none; overflow: visible; }
+      .controls .panel-heading { position: static; }
+      .preview { min-height: 125px; }
+      .preview-text { font-size: 26px; }
+    }
+    @media (max-width: 420px) {
+      .page-title { font-size: 15px; }
+      .instructions-keys { grid-template-columns: 1fr; gap: 4px; }
+      .instructions-keys dd + dt { margin-top: 8px; }
+      .instructions-dialog { padding: 19px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <h1 class="page-title">Nullscape Lobby Name Customizer</h1>
+      <button class="instructions-button" id="instructionsButton" type="button" aria-haspopup="dialog" aria-controls="instructionsDialog">Instructions</button>
+    </header>
+
+    <div class="workspace">
+      <section class="panel editor-panel" aria-label="Text editor">
+        <div class="panel-heading">
+          <div class="panel-title">Live preview</div>
+          <div class="panel-note">Click to select · Shift-click a range · Ctrl/Cmd-click to add</div>
+        </div>
+        <div class="preview"><div class="preview-text" id="preview"></div></div>
+        <label class="section-label" for="sentence">Your sentence</label>
+        <textarea id="sentence" maxlength="160" spellcheck="false">Hello, Roblox!</textarea>
+        <div class="hint">Up to 160 characters</div>
+        <div class="character-header">
+          <span class="section-label">Select characters</span>
+          <div class="selection-actions">
+            <span class="count" id="count"></span>
+            <button class="selection-button" id="selectAll" type="button" aria-label="Select all characters" title="Select all characters">All</button>
+            <button class="selection-button" id="clearSelection" type="button" aria-label="Clear character selection" title="Clear selection">Clear</button>
+          </div>
+        </div>
+        <div class="character-grid" id="characterGrid" aria-label="Sentence characters"></div>
+      </section>
+
+      <aside class="panel controls" aria-label="Character styling">
+        <div class="panel-heading">
+          <div class="panel-title">Style selection</div>
+          <div class="selected-indicator" id="selectedIndicator">Select a letter</div>
+        </div>
+        <details class="settings-group" open>
+          <summary>Font &amp; color</summary>
+          <div class="settings-body">
+            <label class="control-label" id="fontLabel" for="fontTrigger">Roblox font</label>
+            <div class="font-picker" id="fontPicker">
+              <button class="font-trigger" id="fontTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fontLabel fontTriggerName">
+                <span class="font-trigger-name" id="fontTriggerName">Gotham</span>
+                <span class="font-trigger-sample" id="fontTriggerSample" aria-hidden="true">Aa 123</span>
+                <span class="font-chevron" aria-hidden="true">▾</span>
+              </button>
+              <div class="font-menu" id="fontMenu" hidden>
+                <input class="font-search" id="fontSearch" type="search" placeholder="Search 52 Roblox fonts..." autocomplete="off" aria-label="Search Roblox fonts">
+                <div class="font-list" id="fontList" role="listbox" aria-label="Roblox fonts"></div>
+                <div class="font-no-results" id="fontNoResults" hidden>No fonts match that search.</div>
+                <div class="font-picker-note"><span id="fontResultCount"></span> · Previews use the closest fonts installed on your device.</div>
+              </div>
+              <input id="font" type="hidden" value="Gotham">
+            </div>
+
+            <div class="two-column">
+              <div>
+                <label class="control-label" for="fontSize">Font size</label>
+                <input class="field-input" id="fontSize" type="number" min="1" max="100" placeholder="Default">
+              </div>
+              <div>
+                <label class="control-label" for="fontWeight">Font weight</label>
+                <select class="field-select" id="fontWeight">
+                  <option value="">Default</option>
+                  <option>Thin</option><option>ExtraLight</option><option>Light</option><option>Regular</option>
+                  <option>Medium</option><option>SemiBold</option><option>Bold</option><option>ExtraBold</option><option>Heavy</option>
+                  <option>100</option><option>200</option><option>300</option><option>400</option><option>500</option>
+                  <option>600</option><option>700</option><option>800</option><option>900</option>
+                </select>
+              </div>
+            </div>
+            <label class="control-label" for="fontFamily">Custom font family URI</label>
+            <input class="field-input" id="fontFamily" type="text" placeholder="Optional · rbxasset://fonts/families/...json">
+
+            <div class="control-label" id="colorWheelLabel">Text color</div>
+            <div class="color-wheel-wrap">
+              <div class="color-wheel" id="colorWheel" role="application" aria-labelledby="colorWheelLabel" aria-label="Text color wheel" tabindex="0">
+                <div class="color-wheel-spectrum" id="colorWheelSpectrum" aria-hidden="true"></div>
+                <div class="color-wheel-marker" id="colorWheelMarker" aria-hidden="true"></div>
+              </div>
+            </div>
+            <div class="range-setting color-wheel-brightness">
+              <div class="range-heading"><label for="colorBrightness">Brightness</label><output id="colorBrightnessValue">100%</output></div>
+              <input id="colorBrightness" type="range" min="0" max="1" step="0.01" value="1">
+            </div>
+            <div class="recent-colors">
+              <div class="control-label">Recent colors</div>
+              <div class="swatches" id="recentColors" aria-label="Recent text colors"></div>
+            </div>
+            <div class="range-setting">
+              <div class="range-heading"><label for="fontTransparency">Text transparency</label><output id="fontTransparencyValue">0%</output></div>
+              <input id="fontTransparency" type="range" min="0" max="1" step="0.05" value="0">
+            </div>
+          </div>
+        </details>
+
+        <details class="settings-group">
+          <summary>Text effects</summary>
+          <div class="settings-body">
+            <div class="effects" aria-label="Character effects">
+              <label class="effect-toggle"><input id="bold" type="checkbox"> Bold</label>
+              <label class="effect-toggle"><input id="italic" type="checkbox"> Italic</label>
+              <label class="effect-toggle"><input id="underline" type="checkbox"> Underline</label>
+              <label class="effect-toggle"><input id="strikethrough" type="checkbox"> Strike</label>
+              <label class="effect-toggle"><input id="uppercase" type="checkbox"> Uppercase</label>
+              <label class="effect-toggle"><input id="smallCaps" type="checkbox"> Small caps</label>
+              <label class="effect-toggle"><input id="markEnabled" type="checkbox"> Highlight</label>
+              <label class="effect-toggle"><input id="commented" type="checkbox"> Comment out</label>
+            </div>
+            <div class="mark-controls" id="markControls">
+              <label class="control-label" for="markColor">Highlight color</label>
+              <input id="markColor" type="color" value="#ffe066" aria-label="Highlight color">
+              <div class="range-setting">
+                <div class="range-heading"><label for="markTransparency">Highlight transparency</label><output id="markTransparencyValue">20%</output></div>
+                <input id="markTransparency" type="range" min="0" max="1" step="0.05" value="0.2">
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="settings-group">
+          <summary>Stroke outline</summary>
+          <div class="settings-body">
+            <label class="effect-toggle"><input id="strokeEnabled" type="checkbox" checked> Enable stroke</label>
+            <div class="stroke-controls" id="strokeControls">
+              <label class="control-label" for="strokeColor">Stroke color · thickness</label>
+              <div class="stroke-row">
+                <input id="strokeColor" type="color" value="#000000" aria-label="Stroke color">
+                <input id="strokeThickness" class="stroke-thickness" type="number" min="0" max="10" step="0.5" value="2" aria-label="Stroke thickness">
+                <span class="stroke-hint">0–10 px</span>
+              </div>
+              <div class="range-setting">
+                <div class="range-heading"><label for="strokeTransparency">Stroke transparency</label><output id="strokeTransparencyValue">0%</output></div>
+                <input id="strokeTransparency" type="range" min="0" max="1" step="0.05" value="0">
+              </div>
+              <div class="two-column">
+                <div>
+                  <label class="control-label" for="strokeJoin">Line joins</label>
+                  <select class="field-select" id="strokeJoin">
+                    <option value="round">Round</option><option value="bevel">Bevel</option><option value="miter">Miter</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="control-label" for="strokeSizing">Stroke sizing</label>
+                  <select class="field-select" id="strokeSizing">
+                    <option value="fixed">Fixed</option><option value="scaled">Scaled</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+        <button class="apply-all" id="applyAll" type="button">Copy active style to all characters</button>
+      </aside>
+    </div>
+
+    <section class="panel code-panel" aria-label="Generated Roblox code">
+      <div class="panel-heading">
+        <div>
+          <div class="panel-title">Roblox RichText code</div>
+        </div>
+        <div class="code-actions">
+          <button class="small-button" id="copyButton" type="button">Copy code</button>
+        </div>
+      </div>
+      <textarea class="code-output" id="codeOutput" readonly aria-label="Generated Roblox RichText markup"></textarea>
+    </section>
+    <footer>Hi, this is the first version of this. If you find any issues or want a change to be made, you can request it from me on Discord. My user is toasty_33; I can be found in the Nullscape server.</footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog class="instructions-dialog" id="instructionsDialog" aria-labelledby="instructionsTitle" aria-describedby="instructionsIntro">
+    <div class="instructions-heading">
+      <div>
+        <h2 id="instructionsTitle">How to use the editor</h2>
+        <p class="instructions-intro" id="instructionsIntro">Create a sentence, style individual letters or groups, then copy valid Roblox RichText markup.</p>
+      </div>
+      <button class="instructions-close" id="closeInstructions" type="button" aria-label="Close instructions">×</button>
+    </div>
+    <section class="instructions-section">
+      <h3>1. Enter your text</h3>
+      <p>Type or paste into “Your sentence.” The preview and generated code update as you edit. New lines are kept as line breaks.</p>
+    </section>
+    <section class="instructions-section">
+      <h3>2. Select characters</h3>
+      <p>Click a character in the preview or character row. With a selection, style controls apply to all selected characters while leaving their other individual settings intact. Use “All” or “Clear” for quick selection.</p>
+      <dl class="instructions-keys">
+        <dt><kbd>Shift</kbd> + click</dt><dd>Select a range from the last clicked character.</dd>
+        <dt><kbd>Ctrl</kbd> + click (Windows/Linux)<br><kbd>⌘</kbd> + click (Mac)</dt><dd>Add or remove a character from the selection.</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Close this instructions window.</dd>
+      </dl>
+    </section>
+    <section class="instructions-section">
+      <h3>3. Style and export</h3>
+      <p>Open the Font &amp; color, Text effects, and Stroke outline sections to customize the selection. Search the Roblox font list by name. Click “Copy code,” then paste the markup into a Roblox TextLabel’s <code>Text</code> property and enable its <code>RichText</code> property. Browser font previews are approximations.</p>
+    </section>
+  </dialog>
+
+  <script>
+    const sentenceInput = document.getElementById("sentence");
+    const preview = document.getElementById("preview");
+    const grid = document.getElementById("characterGrid");
+    const fontInput = document.getElementById("font");
+    const fontPicker = document.getElementById("fontPicker");
+    const fontTrigger = document.getElementById("fontTrigger");
+    const fontTriggerName = document.getElementById("fontTriggerName");
+    const fontTriggerSample = document.getElementById("fontTriggerSample");
+    const fontMenu = document.getElementById("fontMenu");
+    const fontSearch = document.getElementById("fontSearch");
+    const fontList = document.getElementById("fontList");
+    const fontNoResults = document.getElementById("fontNoResults");
+    const fontResultCount = document.getElementById("fontResultCount");
+    const colorWheel = document.getElementById("colorWheel");
+    const colorWheelSpectrum = document.getElementById("colorWheelSpectrum");
+    const colorWheelMarker = document.getElementById("colorWheelMarker");
+    const colorBrightnessInput = document.getElementById("colorBrightness");
+    const colorBrightnessValue = document.getElementById("colorBrightnessValue");
+    const recentColorsList = document.getElementById("recentColors");
+    const boldInput = document.getElementById("bold");
+    const italicInput = document.getElementById("italic");
+    const underlineInput = document.getElementById("underline");
+    const strokeEnabledInput = document.getElementById("strokeEnabled");
+    const strokeColorInput = document.getElementById("strokeColor");
+    const strokeThicknessInput = document.getElementById("strokeThickness");
+    const strokeTransparencyInput = document.getElementById("strokeTransparency");
+    const strokeTransparencyValue = document.getElementById("strokeTransparencyValue");
+    const strokeJoinInput = document.getElementById("strokeJoin");
+    const strokeSizingInput = document.getElementById("strokeSizing");
+    const strokeControls = document.getElementById("strokeControls");
+    const fontSizeInput = document.getElementById("fontSize");
+    const fontWeightInput = document.getElementById("fontWeight");
+    const fontFamilyInput = document.getElementById("fontFamily");
+    const fontTransparencyInput = document.getElementById("fontTransparency");
+    const fontTransparencyValue = document.getElementById("fontTransparencyValue");
+    const strikethroughInput = document.getElementById("strikethrough");
+    const uppercaseInput = document.getElementById("uppercase");
+    const smallCapsInput = document.getElementById("smallCaps");
+    const commentedInput = document.getElementById("commented");
+    const markEnabledInput = document.getElementById("markEnabled");
+    const markColorInput = document.getElementById("markColor");
+    const markTransparencyInput = document.getElementById("markTransparency");
+    const markTransparencyValue = document.getElementById("markTransparencyValue");
+    const markControls = document.getElementById("markControls");
+    const codeOutput = document.getElementById("codeOutput");
+    const selectedIndicator = document.getElementById("selectedIndicator");
+    const count = document.getElementById("count");
+    const selectAllButton = document.getElementById("selectAll");
+    const clearSelectionButton = document.getElementById("clearSelection");
+    const toast = document.getElementById("toast");
+    const defaultStyle = {
+      color: "#A995FF",
+      font: "Gotham",
+      fontFamily: "",
+      fontSize: "",
+      fontWeight: "",
+      fontTransparency: 0,
+      bold: false,
+      italic: false,
+      underline: false,
+      strikethrough: false,
+      uppercase: false,
+      smallCaps: false,
+      commented: false,
+      markEnabled: false,
+      markColor: "#FFE066",
+      markTransparency: 0.2,
+      strokeEnabled: true,
+      strokeColor: "#000000",
+      strokeThickness: 2,
+      strokeTransparency: 0,
+      strokeJoin: "round",
+      strokeSizing: "fixed"
+    };
+    let recentColors = [defaultStyle.color];
+    const fontGroups = [
+      { name: "Roblox classics", fonts: ["Legacy", "Arial", "ArialBold", "Arimo", "ArimoBold", "BuilderSans", "BuilderSansMedium", "BuilderSansBold", "BuilderSansExtraBold", "Gotham", "GothamMedium", "GothamBold", "GothamBlack", "Roboto", "RobotoCondensed", "SourceSans", "SourceSansBold", "SourceSansLight", "SourceSansItalic", "SourceSansSemibold"] },
+      { name: "Modern sans", fonts: ["JosefinSans", "Jura", "Michroma", "Nunito", "Oswald", "Sarpanch", "TitilliumWeb", "Ubuntu"] },
+      { name: "Serif", fonts: ["Antique", "Bodoni", "Fantasy", "Fondamento", "Garamond", "GrenzeGotisch", "Merriweather"] },
+      { name: "Display", fonts: ["Bangers", "Cartoon", "Creepster", "DenkOne", "FredokaOne", "Highway", "LuckiestGuy", "SciFi"] },
+      { name: "Handwritten", fonts: ["AmaticSC", "IndieFlower", "Kalam", "PatrickHand", "PermanentMarker"] },
+      { name: "Monospace & typewriter", fonts: ["Arcade", "Code", "RobotoMono", "SpecialElite"] }
+    ];
+    let characters = [];
+    let selectedIndices = new Set([0]);
+    let selectedIndex = 0;
+    let anchorIndex = 0;
+    let toastTimer;
+
+    function escapeRichText(value) {
+      return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+    }
+
+    function cssFont(font) {
+      if (font === "Code" || font === "RobotoMono") return "Consolas, monospace";
+      if (font === "Arcade") return "Lucida Console, monospace";
+      if (font === "Bodoni") return "Bodoni MT, Didot, serif";
+      if (font === "Garamond" || font === "Merriweather") return "Garamond, Georgia, serif";
+      if (font === "Antique" || font === "Fondamento" || font === "GrenzeGotisch") return "Palatino Linotype, Georgia, serif";
+      if (font === "Fantasy") return "Papyrus, fantasy";
+      if (font === "Cartoon" || font === "FredokaOne") return "Comic Sans MS, Trebuchet MS, sans-serif";
+      if (font === "Bangers" || font === "LuckiestGuy") return "Impact, sans-serif";
+      if (font === "Creepster") return "Chiller, Impact, sans-serif";
+      if (font === "SciFi" || font === "Michroma" || font === "Sarpanch") return "Bahnschrift, Arial, sans-serif";
+      if (font === "Highway" || font === "Oswald") return "Arial Narrow, Arial, sans-serif";
+      if (font === "AmaticSC" || font === "IndieFlower" || font === "Kalam" || font === "PatrickHand" || font === "PermanentMarker") return "Comic Sans MS, cursive";
+      if (font === "SpecialElite") return "Courier New, serif";
+      if (font === "SourceSans" || font.indexOf("SourceSans") === 0 || font.indexOf("BuilderSans") === 0 || font === "Nunito" || font === "Ubuntu" || font === "TitilliumWeb" || font === "JosefinSans" || font === "Jura") return "Segoe UI, sans-serif";
+      if (font === "Legacy" || font === "Arimo" || font === "ArimoBold" || font === "Arial" || font === "ArialBold" || font === "Roboto" || font === "RobotoCondensed" || font === "DenkOne") return "Arial, sans-serif";
+      return "Arial, sans-serif";
+    }
+
+    function cssWeight(font) {
+      return /ExtraBold|Black/.test(font) ? "800" : /Bold/.test(font) ? "700" : /Semibold/.test(font) ? "600" : /Medium/.test(font) ? "500" : /Light/.test(font) ? "300" : "400";
+    }
+
+    function cssFontStyle(font) {
+      return font === "SourceSansItalic" ? "italic" : "normal";
+    }
+
+    function cssWeightValue(weight, font) {
+      const weights = {
+        thin: "100",
+        extralight: "200",
+        light: "300",
+        regular: "400",
+        medium: "500",
+        semibold: "600",
+        bold: "700",
+        extrabold: "800",
+        heavy: "900"
+      };
+      return weights[String(weight).toLowerCase()] || (/^[1-9]00$/.test(weight) ? weight : cssWeight(font));
+    }
+
+    function colorWithTransparency(color, transparency) {
+      const hex = color.slice(1);
+      const red = parseInt(hex.slice(0, 2), 16);
+      const green = parseInt(hex.slice(2, 4), 16);
+      const blue = parseInt(hex.slice(4, 6), 16);
+      return "rgba(" + red + ", " + green + ", " + blue + ", " + (1 - transparency) + ")";
+    }
+
+    function styleFontSample(element, font) {
+      element.style.fontFamily = cssFont(font);
+      element.style.fontWeight = cssWeight(font);
+      element.style.fontStyle = cssFontStyle(font);
+    }
+
+    function updateFontTrigger() {
+      const font = fontInput.value || defaultStyle.font;
+      fontTriggerName.textContent = font;
+      fontTriggerSample.textContent = "Aa 123";
+      styleFontSample(fontTriggerName, font);
+      styleFontSample(fontTriggerSample, font);
+    }
+
+    function renderFontOptions(query) {
+      const normalizedQuery = query.trim().toLowerCase();
+      let visibleCount = 0;
+      fontList.replaceChildren();
+
+      fontGroups.forEach(group => {
+        const matchingFonts = group.fonts.filter(font => font.toLowerCase().includes(normalizedQuery));
+        if (!matchingFonts.length) return;
+
+        const heading = document.createElement("div");
+        heading.className = "font-group-label";
+        heading.textContent = group.name;
+        fontList.append(heading);
+
+        matchingFonts.forEach(font => {
+          visibleCount++;
+          const option = document.createElement("button");
+          option.className = "font-option";
+          option.type = "button";
+          option.setAttribute("role", "option");
+          option.setAttribute("aria-selected", String(font === fontInput.value));
+
+          const name = document.createElement("span");
+          name.className = "font-option-name";
+          name.textContent = font;
+          styleFontSample(name, font);
+
+          const sample = document.createElement("span");
+          sample.className = "font-option-sample";
+          sample.textContent = "Aa 123";
+          sample.setAttribute("aria-hidden", "true");
+          styleFontSample(sample, font);
+
+          option.append(name, sample);
+          option.addEventListener("click", () => {
+            fontInput.value = font;
+            setFontMenuOpen(false, true);
+            applyStyle({ font });
+          });
+          fontList.append(option);
+        });
+      });
+
+      fontNoResults.hidden = visibleCount > 0;
+      fontResultCount.textContent = visibleCount + (visibleCount === 1 ? " font" : " fonts");
+    }
+
+    function setFontMenuOpen(open, restoreFocus) {
+      fontMenu.hidden = !open;
+      fontTrigger.setAttribute("aria-expanded", String(open));
+      if (open) {
+        fontSearch.value = "";
+        renderFontOptions("");
+        fontSearch.focus();
+      } else if (restoreFocus) {
+        fontTrigger.focus();
+      }
+    }
+
+    function initializeFontPicker() {
+      fontInput.value = defaultStyle.font;
+      updateFontTrigger();
+    }
+
+    fontTrigger.addEventListener("click", () => setFontMenuOpen(fontMenu.hidden));
+    fontSearch.addEventListener("input", () => renderFontOptions(fontSearch.value));
+    fontSearch.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        setFontMenuOpen(false, true);
+      } else if (event.key === "ArrowDown") {
+        const firstOption = fontList.querySelector(".font-option");
+        if (firstOption) {
+          event.preventDefault();
+          firstOption.focus();
+        }
+      }
+    });
+    fontList.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        setFontMenuOpen(false, true);
+        return;
+      }
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
+      const options = Array.from(fontList.querySelectorAll(".font-option"));
+      if (!options.length) return;
+      event.preventDefault();
+      let nextIndex = options.indexOf(event.target);
+      if (event.key === "Home") nextIndex = 0;
+      else if (event.key === "End") nextIndex = options.length - 1;
+      else nextIndex = (nextIndex + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
+      options[nextIndex].focus();
+    });
+    document.addEventListener("pointerdown", event => {
+      if (!fontPicker.contains(event.target) && !fontMenu.hidden) setFontMenuOpen(false);
+    });
+
+    function getStyle(index) {
+      return characters[index] || { ...defaultStyle };
+    }
+
+    function getRangeSelection(start, end) {
+      const textCharacters = Array.from(sentenceInput.value);
+      const first = Math.min(start, end);
+      const last = Math.max(start, end);
+      const selection = new Set();
+      for (let index = first; index <= last; index++) {
+        if (textCharacters[index] !== "\n") selection.add(index);
+      }
+      return selection;
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("visible"), 1800);
+    }
+
+    function rgbToHsv(color) {
+      const red = parseInt(color.slice(1, 3), 16) / 255;
+      const green = parseInt(color.slice(3, 5), 16) / 255;
+      const blue = parseInt(color.slice(5, 7), 16) / 255;
+      const maximum = Math.max(red, green, blue);
+      const minimum = Math.min(red, green, blue);
+      const difference = maximum - minimum;
+      let hue = 0;
+
+      if (difference) {
+        if (maximum === red) hue = 60 * (((green - blue) / difference) % 6);
+        else if (maximum === green) hue = 60 * ((blue - red) / difference + 2);
+        else hue = 60 * ((red - green) / difference + 4);
+        if (hue < 0) hue += 360;
+      }
+
+      return { hue, saturation: maximum ? difference / maximum : 0, brightness: maximum };
+    }
+
+    function hsvToHex(hue, saturation, brightness) {
+      const chroma = brightness * saturation;
+      const hueSection = hue / 60;
+      const secondary = chroma * (1 - Math.abs(hueSection % 2 - 1));
+      const offset = brightness - chroma;
+      let rgb;
+
+      if (hueSection < 1) rgb = [chroma, secondary, 0];
+      else if (hueSection < 2) rgb = [secondary, chroma, 0];
+      else if (hueSection < 3) rgb = [0, chroma, secondary];
+      else if (hueSection < 4) rgb = [0, secondary, chroma];
+      else if (hueSection < 5) rgb = [secondary, 0, chroma];
+      else rgb = [chroma, 0, secondary];
+
+      return "#" + rgb.map(value => Math.round((value + offset) * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+    }
+
+    function updateColorWheel(color) {
+      const { hue, saturation, brightness } = rgbToHsv(color);
+      const center = colorWheel.clientWidth / 2;
+      const radius = center - 10;
+      const angle = (hue - 90) * Math.PI / 180;
+      colorWheelMarker.style.left = (center + Math.cos(angle) * radius * saturation) + "px";
+      colorWheelMarker.style.top = (center + Math.sin(angle) * radius * saturation) + "px";
+      colorWheelMarker.style.backgroundColor = color;
+      colorWheelSpectrum.style.setProperty("--wheel-brightness", brightness);
+      colorBrightnessInput.value = brightness;
+      colorBrightnessValue.value = Math.round(brightness * 100) + "%";
+      colorWheel.setAttribute("aria-label", "Text color wheel, " + color);
+    }
+
+    function renderRecentColors() {
+      const buttons = recentColors.map(color => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "swatch";
+        button.dataset.color = color;
+        button.style.backgroundColor = color;
+        button.disabled = selectedIndices.size === 0;
+        button.setAttribute("aria-label", "Use recent color " + color);
+        button.title = color;
+        button.addEventListener("click", () => {
+          applyStyle({ color });
+          recordRecentColor(color);
+        });
+        return button;
+      });
+      recentColorsList.replaceChildren(...buttons);
+    }
+
+    function recordRecentColor(color) {
+      const normalized = color.toUpperCase();
+      recentColors = [normalized, ...recentColors.filter(recent => recent !== normalized)].slice(0, 6);
+      renderRecentColors();
+    }
+
+    function setColorFromWheelPoint(event) {
+      if (selectedIndex < 0 || !selectedIndices.has(selectedIndex)) return;
+      const bounds = colorWheel.getBoundingClientRect();
+      const scale = colorWheel.clientWidth / bounds.width;
+      const center = colorWheel.clientWidth / 2;
+      const radius = center - 10;
+      const x = (event.clientX - bounds.left) * scale - center;
+      const y = (event.clientY - bounds.top) * scale - center;
+      const distance = Math.min(Math.hypot(x, y), radius);
+      const hue = (Math.atan2(y, x) * 180 / Math.PI + 90 + 360) % 360;
+      const saturation = distance / radius;
+      const color = hsvToHex(hue, saturation, Number(colorBrightnessInput.value));
+
+      applyStyle({ color });
+    }
+
+    function render() {
+      const text = sentenceInput.value;
+      const textCharacters = Array.from(text);
+      characters = Array.from(textCharacters, (_, index) => characters[index] || { ...defaultStyle });
+      selectedIndices = new Set(Array.from(selectedIndices).filter(index => index < textCharacters.length && textCharacters[index] !== "\n"));
+      if (textCharacters.length === 0) {
+        selectedIndices.clear();
+        selectedIndex = -1;
+        anchorIndex = -1;
+      } else {
+        if (!selectedIndices.has(selectedIndex)) selectedIndex = selectedIndices.size ? selectedIndices.values().next().value : -1;
+        if (anchorIndex >= textCharacters.length || textCharacters[anchorIndex] === "\n") anchorIndex = selectedIndex;
+      }
+
+      preview.replaceChildren();
+      if (!textCharacters.length) {
+        const empty = document.createElement("span");
+        empty.className = "preview-empty";
+        empty.textContent = "Your styled sentence will appear here";
+        preview.append(empty);
+      } else {
+        for (let i = 0; i < textCharacters.length; i++) {
+          const span = document.createElement("span");
+          const style = getStyle(i);
+          const fontSize = Number(style.fontSize) || 30;
+          const strokeWidth = style.strokeSizing === "scaled"
+            ? Number(style.strokeThickness) * (fontSize / 30)
+            : Number(style.strokeThickness);
+          const fill = colorWithTransparency(style.color, Number(style.fontTransparency) || 0);
+          span.textContent = textCharacters[i];
+          span.style.color = fill;
+          span.style.webkitTextFillColor = fill;
+          span.style.fontFamily = cssFont(style.font);
+          span.style.fontWeight = style.fontWeight
+            ? cssWeightValue(style.fontWeight, style.font)
+            : style.bold ? "700" : cssWeight(style.font);
+          span.style.fontSize = style.fontSize ? style.fontSize + "px" : "";
+          span.style.fontStyle = style.italic || cssFontStyle(style.font) === "italic" ? "italic" : "normal";
+          span.style.textDecoration = [style.underline ? "underline" : "", style.strikethrough ? "line-through" : ""].filter(Boolean).join(" ") || "none";
+          span.style.textTransform = style.uppercase ? "uppercase" : "none";
+          span.style.fontVariant = style.smallCaps ? "small-caps" : "normal";
+          span.style.paintOrder = "stroke fill";
+          span.style.webkitTextStroke = style.strokeEnabled
+            ? strokeWidth + "px " + colorWithTransparency(style.strokeColor, Number(style.strokeTransparency) || 0)
+            : "0 transparent";
+          span.style.strokeLinejoin = style.strokeJoin;
+          span.style.backgroundColor = style.markEnabled
+            ? colorWithTransparency(style.markColor, Number(style.markTransparency) || 0)
+            : "transparent";
+          span.style.boxDecorationBreak = "clone";
+          if (style.commented) {
+            span.style.opacity = "0.35";
+            span.style.textDecoration = "line-through";
+            span.title = "Commented out in Roblox RichText";
+          }
+          preview.append(span);
+        }
+      }
+
+      grid.replaceChildren();
+      for (let i = 0; i < textCharacters.length; i++) {
+        const button = document.createElement("button");
+        button.type = "button";
+        const isSpace = textCharacters[i] === " ";
+        const isLineBreak = textCharacters[i] === "\n";
+        button.disabled = isLineBreak;
+        button.className = "char-button" + (isSpace ? " space" : "") + (selectedIndices.has(i) ? " selected" : "");
+        button.textContent = isSpace ? "␣" : isLineBreak ? "↵" : textCharacters[i];
+        button.title = isLineBreak ? "Line break" : "Character " + (i + 1) + (isSpace ? " (space)" : "");
+        button.setAttribute("aria-label", isLineBreak ? "Line break (not styleable)" : "Character " + (i + 1) + ": " + (isSpace ? "space" : textCharacters[i]));
+        button.setAttribute("aria-pressed", selectedIndices.has(i) ? "true" : "false");
+        button.addEventListener("click", event => {
+          if (event.shiftKey && anchorIndex >= 0) {
+            selectedIndices = getRangeSelection(anchorIndex, i);
+            selectedIndex = i;
+          } else if (event.ctrlKey || event.metaKey) {
+            if (selectedIndices.has(i)) {
+              selectedIndices.delete(i);
+              if (selectedIndex === i) selectedIndex = selectedIndices.size ? selectedIndices.values().next().value : -1;
+            } else {
+              selectedIndices.add(i);
+              selectedIndex = i;
+              if (anchorIndex < 0) anchorIndex = i;
+            }
+            if (!selectedIndices.size) anchorIndex = -1;
+          } else {
+            selectedIndices = new Set([i]);
+            selectedIndex = i;
+            anchorIndex = i;
+          }
+          render();
+        });
+        grid.append(button);
+      }
+
+      count.textContent = textCharacters.length + " / 160";
+      selectAllButton.disabled = textCharacters.length === 0;
+      clearSelectionButton.disabled = selectedIndices.size === 0;
+      updateCode();
+      syncControls();
+    }
+
+    function syncControls() {
+      const textCharacters = Array.from(sentenceInput.value);
+      const isLineBreak = selectedIndex >= 0 && textCharacters[selectedIndex] === "\n";
+      const valid = selectedIndices.size > 0 && selectedIndices.has(selectedIndex) && selectedIndex >= 0 && selectedIndex < characters.length && !isLineBreak;
+      fontInput.disabled = !valid;
+      fontTrigger.disabled = !valid;
+      colorWheel.setAttribute("aria-disabled", String(!valid));
+      colorWheel.tabIndex = valid ? 0 : -1;
+      colorBrightnessInput.disabled = !valid;
+      recentColorsList.querySelectorAll(".swatch").forEach(button => {
+        button.disabled = !valid;
+      });
+      boldInput.disabled = !valid;
+      italicInput.disabled = !valid;
+      underlineInput.disabled = !valid;
+      fontSizeInput.disabled = !valid;
+      fontWeightInput.disabled = !valid;
+      fontFamilyInput.disabled = !valid;
+      fontTransparencyInput.disabled = !valid;
+      strikethroughInput.disabled = !valid;
+      uppercaseInput.disabled = !valid;
+      smallCapsInput.disabled = !valid;
+      commentedInput.disabled = !valid;
+      markEnabledInput.disabled = !valid;
+      strokeEnabledInput.disabled = !valid;
+      selectedIndicator.textContent = selectedIndices.size > 1
+        ? selectedIndices.size + " selected"
+        : valid
+          ? (textCharacters[selectedIndex] === " " ? "Space · " : textCharacters[selectedIndex] + " · ") + (selectedIndex + 1)
+          : isLineBreak ? "Line break · " + (selectedIndex + 1) : "No selection";
+      if (valid) {
+        const style = getStyle(selectedIndex);
+        fontInput.value = style.font;
+        fontSizeInput.value = style.fontSize;
+        fontWeightInput.value = style.fontWeight;
+        if (fontFamilyInput.value !== style.fontFamily) fontFamilyInput.value = style.fontFamily;
+        fontTransparencyInput.value = style.fontTransparency;
+        strikethroughInput.checked = style.strikethrough;
+        uppercaseInput.checked = style.uppercase;
+        smallCapsInput.checked = style.smallCaps;
+        commentedInput.checked = style.commented;
+        markEnabledInput.checked = style.markEnabled;
+        markColorInput.value = style.markColor.toLowerCase();
+        markTransparencyInput.value = style.markTransparency;
+        updateColorWheel(style.color);
+        boldInput.checked = style.bold;
+        italicInput.checked = style.italic;
+        underlineInput.checked = style.underline;
+        strokeEnabledInput.checked = style.strokeEnabled;
+        strokeColorInput.value = style.strokeColor.toLowerCase();
+        strokeThicknessInput.value = style.strokeThickness;
+        strokeTransparencyInput.value = style.strokeTransparency;
+        strokeJoinInput.value = style.strokeJoin;
+        strokeSizingInput.value = style.strokeSizing;
+      }
+      updateFontTrigger();
+      if (!fontMenu.hidden) renderFontOptions(fontSearch.value);
+      strokeControls.classList.toggle("disabled", !valid || !strokeEnabledInput.checked);
+      strokeColorInput.disabled = !valid || !strokeEnabledInput.checked;
+      strokeThicknessInput.disabled = !valid || !strokeEnabledInput.checked;
+      strokeTransparencyInput.disabled = !valid || !strokeEnabledInput.checked;
+      strokeJoinInput.disabled = !valid || !strokeEnabledInput.checked;
+      strokeSizingInput.disabled = !valid || !strokeEnabledInput.checked;
+      markControls.classList.toggle("disabled", !valid || !markEnabledInput.checked);
+      markColorInput.disabled = !valid || !markEnabledInput.checked;
+      markTransparencyInput.disabled = !valid || !markEnabledInput.checked;
+      fontTransparencyValue.value = Math.round(Number(fontTransparencyInput.value) * 100) + "%";
+      markTransparencyValue.value = Math.round(Number(markTransparencyInput.value) * 100) + "%";
+      strokeTransparencyValue.value = Math.round(Number(strokeTransparencyInput.value) * 100) + "%";
+    }
+
+    function updateCode() {
+      const richText = Array.from(sentenceInput.value, (character, index) => {
+        const style = getStyle(index);
+        if (character === "\n") return "<br/>";
+        if (style.commented) return "<!--" + escapeRichText(character) + "-->";
+
+        const fontAttributes = ['color="' + style.color.toLowerCase() + '"'];
+        if (style.fontFamily.trim()) fontAttributes.push('family="' + escapeRichText(style.fontFamily.trim()) + '"');
+        else fontAttributes.push('face="' + style.font + '"');
+        if (style.fontSize) fontAttributes.push('size="' + style.fontSize + '"');
+        if (style.fontWeight) fontAttributes.push('weight="' + style.fontWeight + '"');
+        if (Number(style.fontTransparency) > 0) fontAttributes.push('transparency="' + style.fontTransparency + '"');
+        let output = "<font " + fontAttributes.join(" ") + ">" + escapeRichText(character) + "</font>";
+
+        if (style.strokeEnabled) {
+          const strokeAttributes = [
+            'color="' + style.strokeColor.toLowerCase() + '"',
+            'thickness="' + style.strokeThickness + '"'
+          ];
+          if (Number(style.strokeTransparency) > 0) strokeAttributes.push('transparency="' + style.strokeTransparency + '"');
+          if (style.strokeJoin !== "round") strokeAttributes.push('joins="' + style.strokeJoin + '"');
+          if (style.strokeSizing !== "fixed") strokeAttributes.push('sizing="' + style.strokeSizing + '"');
+          output = "<stroke " + strokeAttributes.join(" ") + ">" + output + "</stroke>";
+        }
+        if (style.bold) output = "<b>" + output + "</b>";
+        if (style.italic) output = "<i>" + output + "</i>";
+        if (style.underline) output = "<u>" + output + "</u>";
+        if (style.strikethrough) output = "<s>" + output + "</s>";
+        if (style.uppercase) output = "<uppercase>" + output + "</uppercase>";
+        if (style.smallCaps) output = "<smallcaps>" + output + "</smallcaps>";
+        if (style.markEnabled) {
+          output = '<mark color="' + style.markColor.toLowerCase() + '" transparency="' + style.markTransparency + '">' + output + "</mark>";
+        }
+        return output;
+      }).join("");
+      codeOutput.value = richText;
+    }
+
+    function applyStyle(patch) {
+      if (!selectedIndices.size) return;
+      selectedIndices.forEach(index => {
+        if (index >= 0 && index < characters.length) characters[index] = { ...characters[index], ...patch };
+      });
+      render();
+    }
+
+    sentenceInput.addEventListener("input", render);
+    [
+      [boldInput, "bold"],
+      [italicInput, "italic"],
+      [underlineInput, "underline"],
+      [strikethroughInput, "strikethrough"],
+      [uppercaseInput, "uppercase"],
+      [smallCapsInput, "smallCaps"],
+      [commentedInput, "commented"],
+      [markEnabledInput, "markEnabled"],
+      [strokeEnabledInput, "strokeEnabled"]
+    ].forEach(([input, property]) => {
+      input.addEventListener("change", () => applyStyle({ [property]: input.checked }));
+    });
+    fontSizeInput.addEventListener("change", () => {
+      const value = fontSizeInput.value.trim();
+      const size = Number(value);
+      if (value && (!Number.isInteger(size) || size < 1 || size > 100)) {
+        syncControls();
+        showToast("Font size must be a whole number from 1 to 100.");
+        return;
+      }
+      applyStyle({ fontSize: value });
+    });
+    fontWeightInput.addEventListener("change", () => applyStyle({ fontWeight: fontWeightInput.value }));
+    fontFamilyInput.addEventListener("input", () => applyStyle({ fontFamily: fontFamilyInput.value }));
+    fontTransparencyInput.addEventListener("input", () => applyStyle({ fontTransparency: Number(fontTransparencyInput.value) }));
+    markColorInput.addEventListener("input", () => applyStyle({ markColor: markColorInput.value.toUpperCase() }));
+    markTransparencyInput.addEventListener("input", () => applyStyle({ markTransparency: Number(markTransparencyInput.value) }));
+    strokeTransparencyInput.addEventListener("input", () => applyStyle({ strokeTransparency: Number(strokeTransparencyInput.value) }));
+    strokeJoinInput.addEventListener("change", () => applyStyle({ strokeJoin: strokeJoinInput.value }));
+    strokeSizingInput.addEventListener("change", () => applyStyle({ strokeSizing: strokeSizingInput.value }));
+    strokeColorInput.addEventListener("input", () => applyStyle({ strokeColor: strokeColorInput.value.toUpperCase() }));
+    strokeThicknessInput.addEventListener("change", () => {
+      const thickness = Number(strokeThicknessInput.value);
+      if (!Number.isFinite(thickness) || thickness < 0 || thickness > 10) {
+        syncControls();
+        showToast("Stroke thickness must be between 0 and 10.");
+        return;
+      }
+      applyStyle({ strokeThickness: thickness });
+    });
+    colorWheel.addEventListener("pointerdown", event => {
+      if (colorWheel.getAttribute("aria-disabled") === "true") return;
+      event.preventDefault();
+      colorWheel.setPointerCapture(event.pointerId);
+      setColorFromWheelPoint(event);
+    });
+    colorWheel.addEventListener("pointermove", event => {
+      if (colorWheel.hasPointerCapture(event.pointerId)) setColorFromWheelPoint(event);
+    });
+    colorWheel.addEventListener("pointerup", event => {
+      if (!colorWheel.hasPointerCapture(event.pointerId)) return;
+      colorWheel.releasePointerCapture(event.pointerId);
+      recordRecentColor(getStyle(selectedIndex).color);
+    });
+    colorWheel.addEventListener("pointercancel", event => {
+      if (!colorWheel.hasPointerCapture(event.pointerId)) return;
+      colorWheel.releasePointerCapture(event.pointerId);
+      recordRecentColor(getStyle(selectedIndex).color);
+    });
+    colorWheel.addEventListener("keydown", event => {
+      if (selectedIndex < 0 || !selectedIndices.has(selectedIndex)) return;
+      const { hue, saturation, brightness } = rgbToHsv(getStyle(selectedIndex).color);
+      let nextHue = hue;
+      let nextSaturation = saturation;
+
+      if (event.key === "ArrowLeft") nextHue = (hue + 359) % 360;
+      else if (event.key === "ArrowRight") nextHue = (hue + 1) % 360;
+      else if (event.key === "ArrowUp") nextSaturation = Math.min(1, saturation + 0.02);
+      else if (event.key === "ArrowDown") nextSaturation = Math.max(0, saturation - 0.02);
+      else return;
+
+      event.preventDefault();
+      const color = hsvToHex(nextHue, nextSaturation, brightness);
+      applyStyle({ color });
+      recordRecentColor(color);
+    });
+    colorBrightnessInput.addEventListener("input", () => {
+      if (selectedIndex < 0 || !selectedIndices.has(selectedIndex)) return;
+      const { hue, saturation } = rgbToHsv(getStyle(selectedIndex).color);
+      applyStyle({ color: hsvToHex(hue, saturation, Number(colorBrightnessInput.value)) });
+    });
+    colorBrightnessInput.addEventListener("change", () => {
+      if (selectedIndex >= 0 && selectedIndices.has(selectedIndex)) {
+        recordRecentColor(getStyle(selectedIndex).color);
+      }
+    });
+    selectAllButton.addEventListener("click", () => {
+      selectedIndices = new Set(Array.from(sentenceInput.value)
+        .map((character, index) => character === "\n" ? -1 : index)
+        .filter(index => index >= 0));
+      selectedIndex = selectedIndices.size ? selectedIndices.values().next().value : -1;
+      anchorIndex = selectedIndex;
+      render();
+    });
+    clearSelectionButton.addEventListener("click", () => {
+      selectedIndices.clear();
+      selectedIndex = -1;
+      anchorIndex = -1;
+      render();
+    });
+    const instructionsDialog = document.getElementById("instructionsDialog");
+    document.getElementById("instructionsButton").addEventListener("click", () => instructionsDialog.showModal());
+    document.getElementById("closeInstructions").addEventListener("click", () => instructionsDialog.close());
+    instructionsDialog.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        instructionsDialog.close();
+      }
+    });
+    instructionsDialog.addEventListener("click", event => {
+      if (event.target === instructionsDialog) instructionsDialog.close();
+    });
+    document.getElementById("applyAll").addEventListener("click", () => {
+      if (selectedIndex < 0 || !characters.length) {
+        showToast("Select a character before applying its style to all.");
+        return;
+      }
+      const style = { ...getStyle(selectedIndex) };
+      characters = characters.map(() => ({ ...style }));
+      render();
+      showToast("Style applied to every character.");
+    });
+    document.getElementById("copyButton").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(codeOutput.value);
+        showToast("Roblox code copied to clipboard.");
+      } catch (error) {
+        codeOutput.focus();
+        codeOutput.select();
+        showToast("Clipboard unavailable — code selected to copy.");
+      }
+    });
+
+    initializeFontPicker();
+    renderRecentColors();
+    render();
+  </script>
+</body>
+</html>
